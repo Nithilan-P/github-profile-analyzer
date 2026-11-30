@@ -10,7 +10,7 @@ GitScope turns a GitHub username into a clear view of profile details, repositor
 
 ## Features
 
-- Search public GitHub profiles by username, with quick-start example accounts.
+- Search public GitHub profiles by username or profile URL, with quick-start example accounts.
 - Review profile details, followers, following, repositories, account age, stars, and forks.
 - Compare two profiles side by side, with the winner highlighted for each metric.
 - Explore repository language distribution in a donut chart and browse the six most-starred original repositories.
@@ -38,7 +38,7 @@ GitScope turns a GitHub username into a clear view of profile details, repositor
 
 ```bash
 # Clone the repository
-git clone https://github.com/<your-username>/github-profile-analyzer.git
+git clone https://github.com/Nithilan-P/github-profile-analyzer.git
 cd github-profile-analyzer
 
 # Install dependencies
@@ -83,6 +83,7 @@ src/
     useGitHub.js         # GitHub REST API requests and local cache
   utils/
     format.js            # Number, date, and account-age formatting
+    github.js            # Username and profile-URL normalization
     score.js             # Developer score calculation
   App.jsx                # App layout and single/compare modes
   index.css              # Tailwind import and global styles

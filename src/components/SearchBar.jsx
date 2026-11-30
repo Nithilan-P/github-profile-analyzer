@@ -15,7 +15,7 @@ function SearchBar({ value, onChange, onSearch, loading = false }) {
     >
       <Search size={19} className="ml-3 shrink-0 text-slate-500" aria-hidden="true" />
       <label className="sr-only" htmlFor="github-username">
-        GitHub username
+        GitHub username or profile URL
       </label>
       <input
         id="github-username"
@@ -24,7 +24,7 @@ function SearchBar({ value, onChange, onSearch, loading = false }) {
         spellCheck="false"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Enter a GitHub username"
+        placeholder="Username or GitHub profile URL"
         className="min-w-0 flex-1 bg-transparent px-1 py-3 text-sm text-white outline-none placeholder:text-slate-500 sm:text-base"
       />
       <button

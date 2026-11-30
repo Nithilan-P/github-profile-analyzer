@@ -10,17 +10,15 @@ import ScoreCard from './components/ScoreCard.jsx'
 import Skeletons from './components/Skeletons.jsx'
 import StatsRow from './components/StatsRow.jsx'
 import useGitHub from './hooks/useGitHub.js'
+import { normalizeGitHubUsername } from './utils/github.js'
 
 const LazyLanguageChart = lazy(() => import('./components/LanguageChart.jsx'))
 const exampleUsernames = ['torvalds', 'gaearon', 'sindresorhus']
 
-function normalizeUsername(value) {
-  return value.trim().replace(/^@/, '')
-}
-
 function App() {
   const [username, setUsername] = useState('')
   const [query, setQuery] = useState('')
+  const [inputError, setInputError] = useState('')
   const [requestId, setRequestId] = useState(0)
   const [compareMode, setCompareMode] = useState(false)
   const [compareQuery, setCompareQuery] = useState(['', ''])
@@ -44,18 +42,31 @@ function App() {
     !compareError &&
     primaryResult.user &&
     secondaryResult.user
+  const statusError = compareMode
+    ? Boolean(inputError || compareError)
+    : Boolean(inputError || error)
+  const statusLoading = compareMode ? compareLoading : loading
   const topRepos = repos
     .filter((repo) => !repo.fork)
     .sort((first, second) => (second.stargazers_count || 0) - (first.stargazers_count || 0))
     .slice(0, 6)
 
   function handleSearch(nextUsername) {
-    const normalizedUsername = normalizeUsername(nextUsername)
-    if (!normalizedUsername) return
+    const normalizedUsername = normalizeGitHubUsername(nextUsername)
+    if (!normalizedUsername) {
+      setInputError('Enter a GitHub username or a github.com profile URL.')
+      return
+    }
 
+    setInputError('')
     setQuery(normalizedUsername)
     setUsername(normalizedUsername)
     setRequestId((currentRequestId) => currentRequestId + 1)
+  }
+
+  function handleQueryChange(value) {
+    setQuery(value)
+    if (inputError) setInputError('')
   }
 
   function handleCompareMode() {
@@ -67,6 +78,7 @@ function App() {
   }
 
   function handleCompareInput(index, value) {
+    if (inputError) setInputError('')
     setCompareUsernames(['', ''])
     setCompareQuery((currentQuery) =>
       currentQuery.map((currentValue, currentIndex) =>
@@ -77,10 +89,14 @@ function App() {
 
   function handleCompareSubmit(event) {
     event.preventDefault()
-    const first = normalizeUsername(compareQuery[0])
-    const second = normalizeUsername(compareQuery[1])
-    if (!first || !second) return
+    const first = normalizeGitHubUsername(compareQuery[0])
+    const second = normalizeGitHubUsername(compareQuery[1])
+    if (!first || !second) {
+      setInputError('Enter a username or profile URL for both developers.')
+      return
+    }
 
+    setInputError('')
     setCompareQuery([first, second])
     setCompareUsernames([first, second])
     setCompareRefreshKeys((currentKeys) => [currentKeys[0] + 1, currentKeys[1] + 1])
@@ -92,6 +108,7 @@ function App() {
       return
     }
 
+    setInputError('')
     setCompareUsernames(['', ''])
     setCompareQuery((currentQuery) =>
       currentQuery[0].trim()
@@ -166,7 +183,10 @@ function App() {
               <button
                 type="button"
                 aria-pressed={!compareMode}
-                onClick={() => setCompareMode(false)}
+                onClick={() => {
+                  setInputError('')
+                  setCompareMode(false)
+                }}
                 className={`rounded-lg px-4 py-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 ${
                   !compareMode
                     ? 'bg-slate-800 text-white shadow-sm'
@@ -228,7 +248,7 @@ function App() {
                 </div>
                 <button
                   type="submit"
-                  disabled={!compareQuery.every((value) => normalizeUsername(value))}
+                  disabled={!compareQuery.every((value) => value.trim())}
                   aria-label="Compare these GitHub profiles"
                   className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:cursor-not-allowed disabled:opacity-45"
                 >
@@ -240,7 +260,7 @@ function App() {
               <div className="mx-auto max-w-xl">
                 <SearchBar
                   value={query}
-                  onChange={setQuery}
+                  onChange={handleQueryChange}
                   onSearch={handleSearch}
                   loading={loading}
                 />
@@ -250,34 +270,32 @@ function App() {
             <p
               aria-live="polite"
               className={`mt-3 text-xs ${
-                compareMode
-                  ? compareError
-                    ? 'text-rose-300'
-                    : compareLoading
-                      ? 'text-violet-200'
-                      : 'text-slate-500'
-                  : error
-                    ? 'text-rose-300'
-                    : loading
-                      ? 'text-violet-200'
-                      : 'text-slate-500'
+                statusError
+                  ? 'text-rose-300'
+                  : statusLoading
+                    ? 'text-violet-200'
+                    : 'text-slate-500'
               }`}
             >
               {compareMode
-                ? compareError
-                  ? 'One or both profiles could not be loaded.'
-                  : compareLoading
-                    ? 'Looking up both GitHub profiles…'
-                    : compareReady
-                      ? 'Comparison is ready.'
-                      : 'Enter two public usernames to compare their profiles.'
-                : error
-                  ? 'Search failed. Try another username or retry below.'
-                  : loading
-                    ? 'Looking up this GitHub profile…'
-                    : user
-                      ? `Profile loaded for @${user.login}.`
-                      : 'No sign-in needed. Start with any public GitHub username.'}
+                ? inputError
+                  ? inputError
+                  : compareError
+                    ? 'One or both profiles could not be loaded.'
+                    : compareLoading
+                      ? 'Looking up both GitHub profiles…'
+                      : compareReady
+                        ? 'Comparison is ready.'
+                        : 'Enter two public usernames to compare their profiles.'
+                : inputError
+                  ? inputError
+                  : error
+                    ? 'Search failed. Try another username or retry below.'
+                    : loading
+                      ? 'Looking up this GitHub profile…'
+                      : user
+                        ? `Profile loaded for @${user.login}.`
+                        : 'Search by username or paste a public GitHub profile URL.'}
             </p>
             <div
               role="group"
@@ -298,12 +316,20 @@ function App() {
                   }
                   aria-pressed={
                     compareMode
-                      ? compareQuery.some((value) => normalizeUsername(value).toLowerCase() === example)
+                      ? compareQuery.some(
+                          (value) =>
+                            normalizeGitHubUsername(value).toLowerCase() === example,
+                        )
                       : username.toLowerCase() === example
                   }
                   onClick={() => handleExampleClick(example)}
                   className={`rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 ${
-                    username.toLowerCase() === example
+                    (compareMode
+                      ? compareQuery.some(
+                          (value) =>
+                            normalizeGitHubUsername(value).toLowerCase() === example,
+                        )
+                      : username.toLowerCase() === example)
                       ? 'border-violet-400/40 bg-violet-400/10 text-violet-200'
                       : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                   }`}
@@ -323,13 +349,13 @@ function App() {
           </div>
 
           {!compareMode && loading && <Skeletons />}
-          {!compareMode && !loading && error && (
+          {!compareMode && !loading && !inputError && error && (
             <ErrorState error={error} onRetry={handleRetry} />
           )}
           {compareMode && compareReady && compareLoading && (
             <Skeletons variant="comparison" />
           )}
-          {compareMode && compareReady && !compareLoading && compareError && (
+          {compareMode && compareReady && !compareLoading && !inputError && compareError && (
             <ErrorState error={compareError} onRetry={handleCompareRetry} />
           )}
           {compareMode && comparisonLoaded && (

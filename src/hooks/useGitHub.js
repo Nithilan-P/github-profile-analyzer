@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { normalizeGitHubUsername } from '../utils/github.js'
 
 const CACHE_DURATION = 10 * 60 * 1000
 const CACHE_KEY_PREFIX = 'gitscope:github-profile:'
@@ -62,7 +63,7 @@ function useGitHub(username, refreshKey = 0) {
   })
 
   useEffect(() => {
-    const normalizedUsername = username?.trim().replace(/^@/, '')
+    const normalizedUsername = normalizeGitHubUsername(username)
     if (!normalizedUsername) return undefined
 
     let active = true
@@ -135,7 +136,7 @@ function useGitHub(username, refreshKey = 0) {
     }
   }, [username, refreshKey])
 
-  const normalizedUsername = username?.trim().replace(/^@/, '')
+  const normalizedUsername = normalizeGitHubUsername(username)
   const hasCurrentResult =
     Boolean(normalizedUsername) &&
     result.username === normalizedUsername &&
