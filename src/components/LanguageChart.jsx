@@ -10,12 +10,12 @@ import {
 
 const chartColors = [
   '#a78bfa',
-  '#8b5cf6',
-  '#7c3aed',
-  '#c4b5fd',
-  '#6d28d9',
-  '#ddd6fe',
-  '#475569',
+  '#22d3ee',
+  '#34d399',
+  '#fbbf24',
+  '#fb7185',
+  '#60a5fa',
+  '#94a3b8',
 ]
 
 function getLanguageData(repos) {
